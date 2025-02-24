@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 from shapely import affinity
 from shapely.ops import unary_union
 from shapely.geometry import Point, MultiLineString
+from numpy.testing import assert_allclose
 
 from hopp.simulation.technologies.wind.wind_plant import WindPlant, WindConfig
 from hopp.simulation.technologies.pv.pv_plant import PVPlant, PVConfig
@@ -77,6 +78,7 @@ def test_create_grid(site):
 
 
 def test_wind_boundary_grid_layout_pysam(site):
+    # tests "boundarygrid" wind layout with floris
     config = WindConfig.from_dict(technology['wind'])
     wind_model = WindPlant(site, config=config)
     xcoords, ycoords = wind_model._layout.turb_pos_x, wind_model._layout.turb_pos_y
@@ -84,11 +86,11 @@ def test_wind_boundary_grid_layout_pysam(site):
     expected_xcoords = [1498, 867, 525, 3, 658]
     expected_ycoords = [951, 265, 74, 288, 647]
 
-    for i in range(len(xcoords)):
-        assert xcoords[i] == pytest.approx(expected_xcoords[i], abs=1)
-        assert ycoords[i] == pytest.approx(expected_ycoords[i], abs=1)
+    assert_allclose(xcoords,expected_xcoords,atol = 1.0,err_msg="x-coordinate failure")
+    assert_allclose(ycoords,expected_ycoords,atol = 1.0,err_msg="y-coordinate failure")
 
 def test_wind_basic_grid_layout_pysam_default(site, subtests):
+    # tests "basicgrid" wind layout with pysam
     wind_technology = {
     'num_turbines': 16,
     'rotor_diameter': 40.0,
@@ -118,14 +120,12 @@ def test_wind_basic_grid_layout_pysam_default(site, subtests):
         assert y_spacing_meters/wind_technology["rotor_diameter"] == pytest.approx(expected_spacing_D,abs=1e-3)
     with subtests.test("number of coordinates"):
         assert len(unique_x_coords) == len(unique_y_coords)
-    for i in range(len(unique_x_coords)):
-        with subtests.test(f"unique x coordinate #{i}"):
-            assert unique_x_coords[i] == pytest.approx(expected_unique_x_coords[i], abs=1)
-    for i in range(len(unique_y_coords)):
-        with subtests.test(f"unique y coordinate #{i}"):
-            assert unique_y_coords[i] == pytest.approx(expected_unique_y_coords[i], abs=1)
+    
+    assert_allclose(unique_x_coords,expected_unique_x_coords,atol = 1.0,err_msg="unique x-coordinates failure")
+    assert_allclose(unique_y_coords,expected_unique_y_coords,atol = 1.0,err_msg="unique y-coordinates failure")
 
 def test_wind_basic_grid_layout_floris_default(site, subtests):
+    # tests "basicgrid" wind layout with floris
     floris_config_path = (
         ROOT_DIR.parent / "tests" / "hopp" / "inputs" / "floris_config.yaml"
     )
@@ -162,12 +162,10 @@ def test_wind_basic_grid_layout_floris_default(site, subtests):
         assert len(xcoords) == wind_technology["num_turbines"]
     with subtests.test("number of coordinates"):
         assert len(unique_x_coords) == len(unique_y_coords)
-    for i in range(len(unique_x_coords)):
-        with subtests.test(f"unique x coordinate #{i}"):
-            assert unique_x_coords[i] == pytest.approx(expected_unique_x_coords[i], abs=1)
-    for i in range(len(unique_y_coords)):
-        with subtests.test(f"unique y coordinate #{i}"):
-            assert unique_y_coords[i] == pytest.approx(expected_unique_y_coords[i], abs=1)
+    
+    assert_allclose(unique_x_coords,expected_unique_x_coords,atol = 1.0,err_msg="unique x-coordinates failure")
+    assert_allclose(unique_y_coords,expected_unique_y_coords,atol = 1.0,err_msg="unique y-coordinates failure")
+    
 
 
 def test_solar_layout(site):
