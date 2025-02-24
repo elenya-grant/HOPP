@@ -30,26 +30,24 @@ class WindConfig(BaseClass):
     Configuration class for WindPlant.
 
     Args:
-        num_turbines (int): number of turbines in the farm
+        num_turbines (int): number of turbines in the farm.
         turbine_rating_kw (float): turbine rating in kW
         rotor_diameter (float | int, Optional): turbine rotor diameter in meters
         hub_height (float, Optional): turbine hub height in meters
-        turbine_name (str, Optional): unused currently. Defaults to None.
+        turbine_name (str, Optional): name of turbine from turbine-models library. Defaults to None.
         layout_mode (str):
-            - 'boundarygrid': regular grid with boundary turbines, requires 
-                WindBoundaryGridParameters as 'layout_params'
-            - 'grid': regular grid with dx, dy distance, 0 angle; does not require 'layout_params'
-            - 'basicgrid': most-square grid layout, requires WindBasicGridParameters 
-                as 'layout_params'
-            - 'custom': use a user-provided layout
-            - 'floris_layout': use layout provided in `floris_config`.
+            - 'boundarygrid': regular grid with boundary turbines, uses ``WindBoundaryGridParameters`` as ``layout_params``
+            - 'grid': regular grid within site boundaries, uses ``WindGridParameters`` as ``layout_params``
+            - 'basicgrid': most-square grid layout, uses ``WindBasicGridParameters`` as ``layout_params``
+            - 'custom': use a user-provided layout, uses ``WindCustomParameters`` as ``layout_params``
+            - 'floris_layout': use layout provided in ``floris_config``.
         model_name (str): which model to use. Options are 'floris' and 'pysam'
         model_input_file (str): file specifying a full PySAM input
         layout_params (obj | dict, Optional): layout configuration object corresponding to 
-            `layout_mode` or dictionary.
+            ``layout_mode`` or dictionary.
         rating_range_kw (Tuple[int]): allowable kw range of turbines, default is 1000 - 3000 kW
         floris_config (dict | str | Path): Floris configuration, only used if 
-            `model_name` == 'floris'
+            ``model_name`` is 'floris'
         adjust_air_density_for_elevation (bool): whether to adjust air density for elevation. 
             Defaults to False. Only used if True and ``site.elev`` is not None. 
         resource_parse_method (str): method to parse wind resource data if using floris and 
@@ -61,18 +59,18 @@ class WindConfig(BaseClass):
             Defaults to (0,8760)
         fin_model (obj | dict | str): Optional financial model. Can be any of the following:
 
-            - a string representing an argument to `Singleowner.default`
+            - a string representing an argument to ``Singleowner.default``
 
-            - a dict representing a `CustomFinancialModel`
+            - a dict representing a ``CustomFinancialModel``
 
-            - an object representing a `CustomFinancialModel` or `Singleowner.Singleowner` instance
+            - an object representing a ``CustomFinancialModel`` or ``Singleowner.Singleowner`` instance
     """
     num_turbines: int = field(validator=gt_zero)
     turbine_rating_kw: float = field(validator=gt_zero)
     rotor_diameter: Optional[float] = field(default=None)
     layout_params: Optional[
         Union[
-            dict, WindBoundaryGridParameters, WindBasicGridParameters, WindCustomParameters
+            dict, WindBoundaryGridParameters, WindBasicGridParameters, WindCustomParameters, WindGridParameters
         ]
     ] = field(default=None)
     hub_height: Optional[float] = field(default=None)
