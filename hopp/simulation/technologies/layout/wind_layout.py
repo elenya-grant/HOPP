@@ -136,18 +136,22 @@ class WindBoundaryGridParameters(BaseClass):
         else:
             return self.__getattribute__(name)
     
-    def update_min_spacing_with_rotor_diameter(self,rotor_diameter: float):
-        """Update min_spacing based on rotor diameter. Sets min_spacing as the maximum
-            of min_spacing_m and rotor_diameter*min_spacing_D.
+    def update_min_spacing(self, *, distance: Optional[float] = None, rotor_diameter: Optional[float] = None) -> None:
+        """Update minimum spacing between turbines defined by either distance or rotor diameter multiplier.
 
         Args:
-            rotor_diameter (float): rotor diameter in meters.
+            distance (float, optional): Minimum spacing between turbines in meters. Defaults to None.
+            rotor_diameter (float, optional): wind turbine rotor diameter in meters. Defaults to None.
+
+        Raises:
+            ValueError: Cannot set both methods to update the turbine spacing, please choose one.
         """
-        min_spacing = max(
-            self.min_spacing_m, 
-            rotor_diameter * self.min_spacing_D
-        )
-        self.value("min_spacing", min_spacing)
+        if distance is not None and rotor_diameter is not None:
+            raise ValueError("Cannot set both methods to update the turbine spacing, please choose one.")
+        if distance is not None:
+            self.value("min_spacing", distance)
+        if rotor_diameter is not None:
+            self.value("min_spacing",rotor_diameter * self.min_spacing_D)
     
 @define
 class WindGridParameters(BaseClass):
@@ -163,18 +167,42 @@ class WindGridParameters(BaseClass):
     min_spacing_D: Optional[float] = field(default = 2.0)
     min_spacing: float = field(init = False) #min spacing in meters
     
-    def update_min_spacing_with_rotor_diameter(self,rotor_diameter: float):
-        """update min_spacing based on rotor diameter. Sets min_spacing as the maximum
-            of min_spacing_m and rotor_diameter*min_spacing_D.
+    def update_min_spacing(self, *, distance: Optional[float] = None, rotor_diameter: Optional[float] = None) -> None:
+        """Update minimum spacing between turbines defined by either distance or rotor diameter multiplier.
 
         Args:
-            rotor_diameter (float): rotor diameter in meters.
+            distance (float, optional): Minimum spacing between turbines in meters. Defaults to None.
+            rotor_diameter (float, optional): wind turbine rotor diameter in meters. Defaults to None.
+
+        Raises:
+            ValueError: Cannot set both methods to update the turbine spacing, please choose one.
         """
-        self.min_spacing = max(
-            self.min_spacing_m, 
-            rotor_diameter * self.min_spacing_D
-        )
+        if distance is not None and rotor_diameter is not None:
+            raise ValueError("Cannot set both methods to update the turbine spacing, please choose one.")
+        if distance is not None:
+            self.min_spacing = distance
+        if rotor_diameter is not None:
+            self.min_spacing = rotor_diameter * self.min_spacing_D
     
+    def value(self, name: str, set_value=None):
+        """Set or retrieve an attribute of the class instance.
+        
+        If `set_value` is provided, the method sets the attribute `name` to `set_value`.
+        If `set_value` is not provided, the method retrieves the value of the attribute `name`.
+        
+        Args:
+            name (str): The name of the attribute to set or retrieve.
+            set_value (Optional): The value to set for the attribute `name`. 
+                If `None`, the method retrieves the value of the attribute. Defaults to None.
+        
+        Returns:
+            The value of the attribute `name` if `set_value` is not provided.
+        """
+        if set_value is not None:
+            self.__setattr__(name, set_value)
+        else:
+            return self.__getattribute__(name)
+
 @define
 class WindCustomParameters(BaseClass):
     """
@@ -194,7 +222,7 @@ class WindLayout(BaseClass):
     """Class to manage wind farm layout.
 
     Args:
-        site_polygon (Polygon | BaseGeometry): site polygon shape.
+        site_polygon (Polygon | BaseGeometry): site boundary shape.
         _system_model (windpower.Windpower | Floris): PySAM WindPower or HOPP Floris object.
         layout_mode (str): layout choice:  "boundarygrid", "grid", "custom", "basicgrid"
         parameters (
@@ -206,14 +234,6 @@ class WindLayout(BaseClass):
                     dict
                 ]
             ): wind layout parameters for the corresponding `layout_mode`
-        min_spacing_meters (float, Optional): minimum spacing between turbines in meters. 
-            Defaults to 0.0.
-        max_spacing_meters (float, Optional): maximum spacing between turbines in meters. 
-            Defaults to 2e6.
-        min_rotor_diameter_multiplier (float, Optional): minimum spacing between turbines as 
-            multiplier of rotor diameter. Defaults to 2.0.
-        max_rotor_diameter_multiplier (float, Optional): maximum spacing between turbines as 
-            multiplier of rotor diameter. Defaults to 20.0.
         turbine_rating_kW (float, Optional): rating of a single turbine in kW. if not provided, 
             turbine power is estimated from the power-curve.
     """
@@ -230,23 +250,15 @@ class WindLayout(BaseClass):
         WindGridParameters,
         dict,
     ]
-    # TODO: convert min_spacing and max_spacing to be within the parameter class that uses it.
-    min_spacing_meters: Optional[float] = field(default=0.0)
-    max_spacing_meters: Optional[float] = field(default=2e6)
-
-    min_rotor_diameter_multiplier: Optional[float] = field(default=2.0)
-    max_rotor_diameter_multiplier: Optional[float] = field(default=20.0)
     
     turbine_rating_kW: Optional[float] = field(default=None)
 
     turb_pos_x: list[float] = field(init=False)
     turb_pos_y: list[float] = field(init=False)
-
-    min_spacing: float = field(init=False)
-    max_spacing: float = field(init=False)
     
     def __attrs_post_init__(self):
-        """The following are initialized in this post init hook:
+        """Post-initialization hook for setting up additional attributes.
+            This method initializes the following attributes:
             
             - turb_pos_x (list[float]): x-coordinates of turbines
             - turb_pos_y (list[float]): x-coordinates of turbines
@@ -286,12 +298,11 @@ class WindLayout(BaseClass):
         """
     
         if self.layout_mode == "boundarygrid" or self.layout_mode == "grid":
-            rotor_diameter = self._system_model.value("wind_turbine_rotor_diameter")
-            self.parameters.update_min_spacing_with_rotor_diameter(rotor_diameter)
+            self.parameters.update_min_spacing(rotor_diameter = self.rotor_diameter)
             if self.layout_mode == "boundarygrid":
                 max_spacing = max(
                     self.parameters.max_spacing_m, 
-                    rotor_diameter * self.parameters.max_spacing_D
+                    self.rotor_diameter * self.parameters.max_spacing_D
                 )
                 self.parameters.value("max_spacing", max_spacing)
 
@@ -490,7 +501,7 @@ class WindLayout(BaseClass):
                 original_parameters = self.parameters._get_model_dict()
                 self.parameters = WindGridParameters(min_spacing_D = largest_min_spacing_D, min_spacing_m=largest_min_spacing_m)
                 self.layout_mode = "grid"
-                self.parameters.update_min_spacing_with_rotor_diameter(self.rotor_diameter)
+                self.parameters.update_min_spacing(rotor_diameter = self.rotor_diameter)
                 self.reset_grid(n_turbines)
                 self.layout_mode = "basicgrid"
                 self.parameters = original_parameters
