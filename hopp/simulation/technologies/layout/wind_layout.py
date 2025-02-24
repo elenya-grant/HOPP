@@ -67,7 +67,7 @@ class WindBoundaryGridParameters(BaseClass):
             Defaults to 2e6.
         max_spacing_D (float, Optional): maximum spacing between turbines as a multiplier of rotor diameter. 
             Defaults to 20.0.
-        grid_angle (float): turbine inner grid rotation (0, 180) [degrees]
+        grid_angle (float): turbine inner grid rotation (0, 180) [degrees]. Defaults to 0.0
         grid_aspect_power (float, Optional): used to calculate grid_aspect_ratio.
             grid aspect ratio [cols / rows] = 2^grid_aspect_power. 
             ``grid_aspect_ratio = np.exp(grid_aspect_power)``.
