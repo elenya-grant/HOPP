@@ -2,14 +2,17 @@ import csv, os
 from pathlib import Path
 from typing import Union, Optional, List
 from PySAM.ResourceTools import SRW_to_wind_data
-
+from scipy.constants import atmosphere
+import urllib.parse
+import pandas as pd
 from hopp.utilities.keys import get_developer_nrel_gov_key, get_developer_nrel_gov_email
 from hopp.simulation.technologies.resource.resource import Resource
 from hopp import ROOT_DIR
 
-
+#https://wrdb.nrel.gov
+BCHRR_BASE_URL = "https://developer.nrel.gov/api/wind-toolkit/v2/wind/wtk-bchrrr-v1-0-0-download.csv?"
 WTK_BASE_URL = "https://developer.nrel.gov/api/wind-toolkit/v2/wind/wtk-srw-download"
-TAP_BASE_URL = "https://dw-tap.nrel.gov/v2/srw"
+TAP_BASE_URL = "https://dw-tap.nrel.gov/v2/srw" #https://github.com/NREL/dw-tap-api/blob/master/docs/datasets_and_analysis.md#era5
 
 
 class WindResource(Resource):
@@ -34,7 +37,7 @@ class WindResource(Resource):
         wind_turbine_hub_ht: float, 
         path_resource: Union[str, Path] = ROOT_DIR / "simulation" / "resource_files", 
         filepath: Union[str, Path] ="", 
-        source: str ="WTK", 
+        source: str = "WTK", 
         use_api: bool = False,
         resource_data: Optional[dict] = None,
         **kwargs
@@ -71,14 +74,13 @@ class WindResource(Resource):
 
         self.file_resource_heights = None
         self.update_height(wind_turbine_hub_ht)
+        self.source = source
 
         if filepath == "":
             self.filename = ""
             self.calculate_heights_to_download()
         else:
             self.filename = filepath
-
-        self.source = source
 
         self.check_download_dir()
 
@@ -128,29 +130,59 @@ class WindResource(Resource):
     def download_resource(self):
         success = False
 
-        for height, f in self.file_resource_heights.items():
-            url = ""
-
-            if self.source == "WTK":
+        if self.source == "WTK":
+            for height, f in self.file_resource_heights.items():
                 url = '{base}?year={year}&lat={lat}&lon={lon}&hubheight={hubheight}&api_key={api_key}&email={email}'.format(
                     base=WTK_BASE_URL, year=self.year, lat=self.latitude, lon=self.longitude, hubheight=height, api_key=get_developer_nrel_gov_key(), email=get_developer_nrel_gov_email()
                 )
-            elif self.source == "TAP":
-                url = '{base}?height={hubheight}m&lat={lat}&lon={lon}&year={year}'.format(
-                    base=TAP_BASE_URL, year=self.year, lat=self.latitude, lon=self.longitude, hubheight=height
+                success = self.call_api(url, filename=f)
+
+            
+        elif self.source == "HRR":
+            wind_attributes = ["pressure_0m"]
+            heights = [h for h in self.file_resource_heights.keys()]
+            attribute_desc = ["windspeed","temperature","winddirection"]
+            
+            for hh in heights:
+                wind_attributes += [f"{a}_{hh}m" for a in attribute_desc]
+                
+            attributes = ",".join(a for a in wind_attributes)
+
+            input_data = {
+                "api_key": get_developer_nrel_gov_key(),
+                "email": get_developer_nrel_gov_email(),
+                "names": [str(self.year)],
+                "interval": self.interval,
+                "leap_day": str(self.leap_year),
+                "utc": str(self.utc),
+                "attributes": attributes,
+                "wkt": f"POINT({self.longitude} {self.latitude})"
+                }
+            self.filename = self.filename.replace(".srw",".csv")
+            url = BCHRR_BASE_URL + urllib.parse.urlencode(input_data, True)
+            success = self.call_api(url, filename=self.filename)
+            []
+        elif self.source == "TAP":
+            url = '{base}?height={hubheight}m&lat={lat}&lon={lon}&year={year}'.format(
+                base=TAP_BASE_URL, year=self.year, lat=self.latitude, lon=self.longitude, hubheight=height
+            )
+            msg = (
+                "WindWatts (previously named TAP) is not currently an option "
+                "for wind resource data downloads. Please try setting ``source`` to "
+                "either 'WTK' (resource years 2007-2014) or 'HRR' (resource years 2015-2023)"
                 )
-
-            success = self.call_api(url, filename=f)
-
+            raise NotImplementedError(msg)
+            
         if not success:
             raise ValueError('Unable to download wind data')
 
         # combine into one file to pass to SAM
-        if len(list(self.file_resource_heights.keys())) > 1:
-            success = self.combine_wind_files()
+        if self.source == "WTK":
+            if len(list(self.file_resource_heights.keys())) > 1:
+                success = self.combine_wind_files()
 
-            if not success:
-                raise ValueError('Could not combine wind resource files successfully')
+                if not success:
+                    raise ValueError('Could not combine wind resource files successfully')
         return success
 
     def combine_wind_files(self):
@@ -193,6 +225,27 @@ class WindResource(Resource):
             raise FileNotFoundError(f"{self.filename} does not exist. Try `download_resource` first.")
 
         self.data = self.filename
+    
+    def csv_to_wind_data(self,filename):
+        # TODO: complete this function
+        #https://sam.nrel.gov/images/web_page_files/sam-help-2020-2-29-r2_weather_file_formats.pdf
+        data_types = ['temperature', 'pressure', 'speed', 'direction']
+        data_units = ['C','atm','m/s','Degrees']
+
+        wind_data = pd.read_csv(filename,header=2)
+        meta_data = pd.read_csv(filename,nrows=1)
+        data_columns = [k for k in  wind_data.columns.to_list() if "Wind" in k or "Air" in k]
+        data_desc = [k.split(" at ")[0].strip() for k in data_columns if " at " in k]
+        heights = [int(k.split(" at ")[-1].split("m")[0]) for k in data_columns if " at " in k.lower()]
+        data_names = [k.lower().replace("wind","").replace("air","").strip() for k in data_desc]
+        
+        if not any('pressure' in k for k in data_names):
+            pressure_col = [k for k in data_columns if "pressure" in k.lower()][0]
+            pressure_units = pressure_col.split("(")[-1].split(")")[0]
+            if pressure_units.lower() ==  "pa":
+                wind_data["pressure"] = wind_data[pressure_col]/atmosphere
+            elif pressure_units.lower() == "atm":
+                wind_data = wind_data.rename(columns = {pressure_col:"pressure"})
 
     @Resource.data.setter
     def data(self, data_info):
@@ -202,4 +255,8 @@ class WindResource(Resource):
         if isinstance(data_info,dict):
             self._data = data_info
         else:
-            self._data = SRW_to_wind_data(data_info)
+            if ".srw" in data_info:
+                #assumes time zone is in utc and row 1 is hour ending at 1am
+                self._data = SRW_to_wind_data(data_info)
+            if ".csv" in data_info:
+                self._data = self.csv_to_wind_data(data_info)

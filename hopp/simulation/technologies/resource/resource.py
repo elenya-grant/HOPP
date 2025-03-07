@@ -49,6 +49,13 @@ class Resource(metaclass=ABCMeta):
         self.filename = None #: filepath of resource data file, defaults to None
         self._data = dict()
 
+    def check_text(self,text):
+        text.split("\n")[2]
+        text = text.replace("Â°C","C")[2]
+        text = text.replace("Â°","degrees")[2]
+        return text
+
+
     def check_download_dir(self):
         """Creates directory for the resource file if it does not exist.
         """
@@ -76,8 +83,11 @@ class Resource(metaclass=ABCMeta):
             try:
                 r = requests.get(url)
                 if r:
+                    # check characters
+                    text = r.text.replace("Â°C","C")
+                    text = text.replace("Â°","degrees")
                     localfile = open(filename, mode='w+')
-                    localfile.write(r.text)
+                    localfile.write(text)
                     localfile.close()
                     if os.path.isfile(filename):
                         success = True
