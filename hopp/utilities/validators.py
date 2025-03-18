@@ -24,3 +24,14 @@ def contains(items):
             raise ValueError(f"Item {value} not found in list for {attribute}: {items}")
 
     return validator
+
+def contains_multiple(items):
+    """Validates that an item or list of items are part of a given list."""
+    def validator(instance, attribute, value):
+        if isinstance(value,list):
+            if any(v not in items for v in value):
+                raise ValueError(f"Item {value} not found in list for {attribute}: {items}")
+        else:
+            if value not in items:
+                raise ValueError(f"Item {value} not found in list for {attribute}: {items}")
+    return validator

@@ -121,3 +121,7 @@ ENV/
 *.db-shm
 *.gz
 *.db-wal
+
+# ESG
+*esg*
+*esg/

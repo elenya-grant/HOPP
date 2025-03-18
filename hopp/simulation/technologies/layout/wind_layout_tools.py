@@ -11,6 +11,33 @@ from shapely.geometry import Polygon, MultiPoint
 from hopp.simulation.technologies.layout.layout_tools import binary_search_float
 from hopp.simulation.technologies.sites.site_shape_tools import calc_dist_between_two_points_cartesian, rotate_shape
 
+def fill_shape_with_turbines_perimeter(spacing_between_rows, spacing_between_turbines, farm_shape: Polygon):
+    
+    buffer_meters = 0.0
+    x_points = []
+    y_points = []
+    while farm_shape.buffer(buffer_meters).boundary.length > 0:
+        buffer_meters += (spacing_between_rows/2)
+        x = 0.0
+        while x<=farm_shape.buffer(buffer_meters).boundary.length:
+            position = farm_shape.buffer(buffer_meters).boundary.interpolate(x)
+            x_points.append(position.x)
+            y_points.append(position.y)
+            x += spacing_between_turbines
+        buffer_meters += (spacing_between_rows/2)
+    return x_points, y_points
+
+def make_simple_grid_layout(nturbs_x, n_turbs_y, x_spacing, y_spacing, origin0 = (0.0, 0.0)):
+    x_max0 = nturbs_x*x_spacing
+    y_max0 = n_turbs_y*y_spacing
+    x_points = np.arange(origin0[0],x_max0,x_spacing)
+    y_points = np.arange(origin0[1],y_max0,y_spacing)
+    # if x_phase_offset!=0.0:
+    #     phase_offset = x_phase_offset * x_spacing
+    #     x = (phase_offset * row_number) % x_spacing
+    return x_points, y_points
+
+
 def get_evenly_spaced_points_along_border(boundary: BaseGeometry,
                                           spacing: float,
                                           offset: float = 0.0,

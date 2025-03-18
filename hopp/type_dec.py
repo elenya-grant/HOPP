@@ -31,6 +31,14 @@ NDArrayObject = npt.NDArray[np.object_]
 
 
 ### Custom callables for attrs objects and functions
+def list_string_lower_strip_converter(data: Union[list[str],str]) -> Union[list[str],str]:
+
+    if isinstance(data,list):
+        data = [d.lower().strip() for d in data]
+    else:
+        data = data.lower().strip()
+            
+    return data
 
 def hopp_array_converter(dtype: Any = hopp_float_type) -> Callable:
     """

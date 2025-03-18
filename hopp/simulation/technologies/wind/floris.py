@@ -86,7 +86,6 @@ class Floris(BaseClass):
         self._timestep = self.config.timestep
         self._operational_losses = self.config.operational_losses
         
-        
         self.system_capacity = self.nTurbs * self.turb_rating
 
         # time to simulate
