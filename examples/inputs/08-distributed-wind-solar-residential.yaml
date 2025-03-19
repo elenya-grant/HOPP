@@ -3,8 +3,8 @@ name: "Example 08 - Distributed Residential"
 # SiteInfo
 site:
   data:
-    lat: 38.087 #center of site
-    lon: -106.1423  #center of site
+    lat: 38.087 #center of twon
+    lon: -106.1423  #center of town
     solar_year: 2018 #year to get solar resource data for
     wind_year: 2013 #year to get wind resource data for
     site_details:
@@ -15,7 +15,7 @@ site:
   solar: true
   wind: true
   wave: false
-  desired_schedule: !include "distributed_load_profile_MW.yaml" #Absolute desired load profile in MWe.
+  desired_schedule: !include "residential_load_profile_MW.yaml" #Absolute desired load profile in MWe.
   curtailment_value_type: "desired_schedule"
 
 # Technologies
@@ -45,7 +45,7 @@ technologies:
     maximum_SOC: 100.0
     initial_SOC: 20.0
   grid:
-    interconnect_kw: 16674.0
+    interconnect_kw: 4170.0
     ppa_price: 0.01
 
 config:
