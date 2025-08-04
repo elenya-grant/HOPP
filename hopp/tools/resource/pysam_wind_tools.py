@@ -38,23 +38,23 @@ def extract_site_specs_from_file(wind_filepath):
         site_specs.update({"year":resource_data[0]})
     return site_specs
 
-def multiheight_csv_to_dataframe(wind_csv_filepath):
-    data_to_field_number = {'temperature': 1, 'pressure': 2, 'speed': 3, 'direction': 4, 'precipitation_rate': 5}
+# def multiheight_csv_to_dataframe(wind_csv_filepath):
+#     data_to_field_number = {'temperature': 1, 'pressure': 2, 'speed': 3, 'direction': 4, 'precipitation_rate': 5}
 
-    df = pd.read_csv(wind_csv_filepath, header=1)
-    df['datetime'] = pd.to_datetime(
-        df[['Year', 'Month', 'Day', 'Hour', 'Minute']])
-    df.set_index('datetime', inplace=True)
-    df = df.resample('h').first()
+#     df = pd.read_csv(wind_csv_filepath, header=1)
+#     df['datetime'] = pd.to_datetime(
+#         df[['Year', 'Month', 'Day', 'Hour', 'Minute']])
+#     df.set_index('datetime', inplace=True)
+#     df = df.resample('h').first()
 
-    # --- drop leap days ---
-    df = df.loc[~((df.index.month == 2) & (df.index.day == 29))]
-    old_colnames = [c for c in df.columns.to_list() if "(" in c]
-    new_colnames = [c.split("(")[0].lower() + "(" + c.split("(")[1] for c in old_colnames]
-    df = df.rename(columns = dict(zip(old_colnames,new_colnames)))
+#     # --- drop leap days ---
+#     df = df.loc[~((df.index.month == 2) & (df.index.day == 29))]
+#     old_colnames = [c for c in df.columns.to_list() if "(" in c]
+#     new_colnames = [c.split("(")[0].lower() + "(" + c.split("(")[1] for c in old_colnames]
+#     df = df.rename(columns = dict(zip(old_colnames,new_colnames)))
     
 
-    pass
+#     pass
 def csv_to_dataframe(wind_csv_filepath, resource_height, resource_year):
     """Converts csv file of wind resource data to dataframe. This function is a slightly modified version of the function in 
     ``PySAM.ResourceTools.FetchResourceFiles._csv_to_srw``. 

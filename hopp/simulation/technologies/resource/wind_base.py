@@ -294,6 +294,7 @@ class WindResourceBase(Resource):
             'pressure': 2,
             'speed': 3,
             'direction': 1,
+            'precipitation_rate': 2,
         }
        
         # Remove data from feb29 on leap years

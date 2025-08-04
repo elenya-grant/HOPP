@@ -50,7 +50,7 @@ class BCHRRR(WindResourceBase):
     _source_desc: str = 'BC_HRRR'
     _url_base: str = 'https://developer.nrel.gov/api/wind-toolkit/v2/wind/wtk-bchrrr-v1-0-0-download.csv?'
     _api_attributes: list[str] = ["temperature","windspeed","winddirection","pressure_0m", "precipitationrate_0m"]
-    _dataset_base_path: str = ''
+    _dataset_base_path: str = '/datasets/WIND/HRRR/bchrrr_conus_'
 
     def get_dataset_filename(self):
         #TODO: update
