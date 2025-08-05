@@ -101,7 +101,8 @@ class Resource(metaclass=ABCMeta):
         
         # update API parameters if they'll be needed
         if self.data_source == "API":
-            api_params = APIParameters()
+            if isinstance(self.api_params,dict):
+                api_params = APIParameters.from_dict(self.api_params)
             self.api_params = api_params.get_api_params(self.api_params)
             
             # if filename is input, update path_resource for consistency
