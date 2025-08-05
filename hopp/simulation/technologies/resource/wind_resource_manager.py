@@ -1,4 +1,5 @@
 from typing import Union
+from pathlib import Path
 from hopp.simulation.technologies.resource.wind_resource_types import (
     WTKSRW,
     BCHRRR,
@@ -6,6 +7,10 @@ from hopp.simulation.technologies.resource.wind_resource_types import (
     WTKLEDConus,
     NOW23
 )
+
+# def match_filename_to_dataset(wind_resource_filename: Union[Path,str]):
+#     if isinstance(wind_resource_filename,str):
+
 
 class WindResource():
     _valid_datasets = ['windtoolkit','BC_HRRR','WTK_LED_Alaska','WTK_LED_CONUS','offshore','NOW23']
@@ -41,10 +46,10 @@ class WindResource():
             dataset = self._dataset_options[dataset_name]
 
             if wind_resource_obj is None:
-                if dataset is NOW23 and 'offshore_region' not in kwargs:
+                if dataset is NOW23 and 'offshore_location' not in kwargs:
                     msg = (
-                        f'To use {dataset_name} dataset, please specify the offshore_region. ',
-                        f'Offshore regions are: {self._offshore_regions}'
+                        f'To use {dataset_name} dataset, please specify the offshore_location. ',
+                        f'Offshore locations are: {self._offshore_regions}'
                     )
                     raise ValueError(msg)
             

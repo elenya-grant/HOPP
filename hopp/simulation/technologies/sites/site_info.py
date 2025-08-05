@@ -256,7 +256,7 @@ class SiteInfo(BaseClass):
             # FIXME: this a hack
 
         if self.wind:
-            logger.info("Set up SiteInfo with wind resource file: {}".format(self.wind_resource.filename))
+            logger.info("Set up SiteInfo with wind resource file: {}".format(self.wind_resource.value("filename")))
         if self.solar:
             logger.info("Set up SiteInfo with solar resource file: {}".format(self.solar_resource.filename))
         if self.wave:
@@ -389,6 +389,9 @@ class SiteInfo(BaseClass):
         wind_lon = data.setdefault("wind_lon", data["lon"])
         wind_year = data.setdefault("wind_year", data["year"])
         
+        # if str(self.wind_resource_file)!="":
+        #     []
+
         # If wind resource is already provided as an object, return it directly
         # if self.wind_resource is not None and not isinstance(self.wind_resource, dict):
         #     return self.wind_resource
