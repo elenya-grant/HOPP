@@ -26,8 +26,8 @@ grid_resource_file = os.path.join(
     "pricing-data-2015-IronMtn-002_factors.csv"
 )
 kml_filepath = Path(__file__).absolute().parent / "layout_example.kml"
-from hopp.simulation.technologies.resource import AlaskaWindData
-from hopp.simulation.technologies.resource import BCHRRRWindData
+from hopp.simulation.technologies.resource.wind_resource_types import BCHRRR as BCHRRRWindData
+from hopp.simulation.technologies.resource.wind_resource_types import WTKLEDAlaska as AlaskaWindData
 
 @fixture
 def site():
@@ -171,7 +171,7 @@ def test_site_wind_resource_input_filename():
         solar = False,
         wind_resource = wind_resource_data_dict
     )
-    assert site.wind_resource.filename is None
+    assert site.wind_resource.value("filename")==''
 
 def test_site_wind_resource_input_data_length():
     data = copy.deepcopy(flatirons_site)
@@ -183,7 +183,7 @@ def test_site_wind_resource_input_data_length():
         solar = False,
         wind_resource = wind_resource_data_dict
     )
-    assert len(site.wind_resource.data['data'])==8760
+    assert len(site.wind_resource._data['data'])==8760
 
 def test_site_wind_resource_input_data_format():
     data = copy.deepcopy(flatirons_site)
@@ -195,7 +195,7 @@ def test_site_wind_resource_input_data_format():
         solar = False,
         wind_resource = wind_resource_data_dict
     )
-    assert int(site.wind_resource.data['heights'][0])==80
+    assert int(site.wind_resource._data['heights'][0])==80
 
 def test_site_solar_resource_input_filename():
     data = copy.deepcopy(flatirons_site)
@@ -544,18 +544,52 @@ def test_alaska_wind_resource():
     }
     alaska_wind_resource_file = os.path.join(
     ROOT_DIR, "simulation", "resource_files", "wind", 
-    "66.68_-162.5_WTK_Alaksa_2019_60min_80m_100m.csv"
+    "66.68_-162.5_WTK_LED_Alaska_2019_60min_80m_100m.csv"
     )
     site_info = {
         "data": site_data,
         "wind_resource_file": alaska_wind_resource_file,
-        "wind_resource_region": "ak",
+        "wind_resource_dataset": "WTK_LED_Alaska",
         "wind": True,
         "solar":False,
         "hub_height": 90.0,
     }
     site = SiteInfo.from_dict(site_info)
-    assert isinstance(site.wind_resource,AlaskaWindData)
+    assert isinstance(site.wind_resource.wind_resource,AlaskaWindData)
+    
+    # site.wind_resource.file_resource_heights is only a dict 
+    # if no filename is input
+    assert site.wind_resource.value("filename") == Path(alaska_wind_resource_file)
+
+def test_alaska_wind_resource_given_filename():
+    site_data = {
+        "lat": 66.68,
+        "lon": -162.5,
+        "year": 2020,
+        "site_details":
+            {
+            "site_area_km2": 1.0,
+            "site_shape":"square",
+            }
+    }
+    alaska_wind_resource_file = os.path.join(
+    ROOT_DIR, "simulation", "resource_files", "wind", 
+    "66.68_-162.5_WTK_LED_Alaska_2019_60min_80m_100m.csv"
+    )
+    site_info = {
+        "data": site_data,
+        "wind_resource_file": alaska_wind_resource_file,
+        "wind_resource_dataset": "WTK_LED_Alaska",
+        "wind": True,
+        "solar":False,
+        "hub_height": 90.0,
+    }
+    site = SiteInfo.from_dict(site_info)
+    
+    # site.wind_resource.file_resource_heights is only a dict 
+    # if no filename is input
+    assert site.wind_resource.value("filename") == Path(alaska_wind_resource_file)
+
 
 def test_bchrrr_wind_resource():
     site_data = {
@@ -577,10 +611,10 @@ def test_bchrrr_wind_resource():
     site_info = {
         "data": site_data,
         "wind_resource_file": bchrrr_wind_resource_file,
-        "wind_resource_origin": "BC-HRRR",
+        "wind_resource_dataset": 'BC_HRRR',
         "wind": True,
         "solar":False,
         "hub_height": 90.0,
     }
     site = SiteInfo.from_dict(site_info)
-    assert isinstance(site.wind_resource,BCHRRRWindData)
+    assert isinstance(site.wind_resource.wind_resource,BCHRRRWindData)

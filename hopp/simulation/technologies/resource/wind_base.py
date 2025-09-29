@@ -93,7 +93,7 @@ class WindResourceBase(Resource):
 
     def user_provided_data(self,resource_data:dict):
         required_keys = ['heights','fields','data']
-        if all(k for k in required_keys in resource_data):
+        if all(k in required_keys for k in list(resource_data.keys())):
             self.data_hub_heights = list(set(resource_data['heights']))
             #TODO: add check that data_hub_heights make sense for hub-height
             n_timesteps = len(np.array(resource_data['data'])[:,0])

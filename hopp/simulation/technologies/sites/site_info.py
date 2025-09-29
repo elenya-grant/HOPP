@@ -389,8 +389,7 @@ class SiteInfo(BaseClass):
         wind_lon = data.setdefault("wind_lon", data["lon"])
         wind_year = data.setdefault("wind_year", data["year"])
         
-        # if str(self.wind_resource_file)!="":
-        #     []
+        
 
         # If wind resource is already provided as an object, return it directly
         # if self.wind_resource is not None and not isinstance(self.wind_resource, dict):
@@ -398,11 +397,17 @@ class SiteInfo(BaseClass):
         if isinstance(self.wind_resource,WindResource):
             return self.wind_resource
             # any(isinstance(data,wind_type) for wind_dataset,wind_type in wman._dataset_options.items())
+        
 
+        
         wind_kwargs = self.wind_resource_options
         wind_kwargs.update(self.api_params)
         wind_kwargs.update({"data_source":self.renewable_resource_origin})
-
+        if str(self.wind_resource_file)!="":
+            wind_kwargs.setdefault("filename",self.wind_resource_file)
+        # if isinstance(self.wind_resource,dict):
+        #     if bool(self.wind_resource):
+        #         wind_kwargs.setdefault("wind_resource_obj",self.wind_resource)
         wind_resource_data = WindResource(self.hub_height,wind_lat,wind_lon,wind_year,self.wind_resource_dataset,wind_resource_obj = self.wind_resource,**wind_kwargs)
         return wind_resource_data
         # # If wind resource is provided as a dictionary, convert to appropriate object

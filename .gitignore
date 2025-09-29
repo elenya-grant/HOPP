@@ -121,3 +121,11 @@ ENV/
 *.db-shm
 *.gz
 *.db-wal
+
+
+# Elenya
+examples/x*
+examples/ned*
+*_esg.py
+*esg_*
+examples/*

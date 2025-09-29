@@ -5,7 +5,7 @@ from PySAM.ResourceTools import SRW_to_wind_data
 
 from hopp.utilities.keys import get_developer_nrel_gov_key, get_developer_nrel_gov_email
 from hopp.simulation.technologies.resource.resource import Resource
-from hopp.tools.resource.pysam_wind_tools import combine_and_write_srw_files
+from hopp.tools.resource.pysam_wind_tools import combine_and_write_srw_files, extract_site_specs_from_file
 from hopp import ROOT_DIR
 
 
@@ -187,3 +187,33 @@ class WindResource(Resource):
             self._data = data_info
         else:
             self._data = SRW_to_wind_data(data_info)
+
+if __name__ == "__main__":
+    # from hopp.utilities.keys import set_nrel_key_dot_env
+    # set_nrel_key_dot_env()
+    lat = 38.087
+    lon = -106.1423
+    year = 2009
+    filename_base = "38.087_-106.1423_windtoolkit_2009_60min_100m_"
+    path_resource = ROOT_DIR/"simulation"/"resource_files"/"wind"
+    utc_filepath = str(path_resource/f"{lat}_{lon}_wtk_{year}_utc.srw")
+    local_filepath = str(path_resource/f"{lat}_{lon}_wtk_{year}_local_tz.srw")
+
+    local_srw = str(path_resource/f"{filename_base}local.srw")
+    utc_srw = str(path_resource/f"{filename_base}utc.srw")
+    utc_data = SRW_to_wind_data(utc_srw)
+    local_data = SRW_to_wind_data(local_srw)
+    local_specs = extract_site_specs_from_file(local_srw)
+    utc_specs = extract_site_specs_from_file(utc_srw)
+    []
+    # local_100m_filepath = str(path_resource/"38.087_-106.1423_windtoolkit_2009_60min_100m_local.srw")
+    # filepath = str(path_resource/f"{lat}_{lon}_goes_psmv4_{year}_utc.csv")
+    # wind = WindResource(
+    #     lat,
+    #     lon,
+    #     year,
+    #     wind_turbine_hub_ht=110,
+    #     use_api=True,
+    #     filepath = utc_filepath
+    # )
+    []

@@ -38,11 +38,12 @@ class Resource(metaclass=ABCMeta):
         self.affiliation = 'NREL'
         self.reason = 'hybrid-analysis'
         self.mailing_list = 'true'
+        
         # paths
         self.path_current = os.path.dirname(os.path.abspath(__file__))
         self.path_resource = os.path.join(ROOT_DIR, 'simulation', 'resource_files')
         self.filename = None #: filepath of resource data file, defaults to None
-        
+        self.pull_on_init = True
         # update any passed in
         self.__dict__.update(kwargs)
 

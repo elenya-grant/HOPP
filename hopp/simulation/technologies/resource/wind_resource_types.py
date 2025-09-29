@@ -59,7 +59,7 @@ class BCHRRR(WindResourceBase):
 
 class WTKLEDAlaska(WindResourceBase):
     _allowed_hub_height_meters: list[int] =  [10, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 250, 300, 500, 1000]
-    _year_range: tuple[int] = (2018,2020)
+    _year_range: tuple[int] = (2018,2021)
     _source_desc: str = 'WTK_LED_Alaska'
     _url_base: str = 'https://developer.nrel.gov/api/wind-toolkit/v2/wind/wtk-alaska-v1-0-0-download.csv?'
     _api_attributes: list[str] = ["temperature","windspeed","winddirection","pressure_100m"]

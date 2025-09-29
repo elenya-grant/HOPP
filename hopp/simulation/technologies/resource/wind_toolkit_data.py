@@ -135,6 +135,7 @@ class HPCWindData(Resource):
                 self.wind_dict['winddirection_{height}m_arr'.format(height=h)] = SAMResource.roll_timeseries((f['winddirection_{height}m'.format(height=h), :, site_gid]), time_zone, 1)    
 
             self.site_gid = site_gid
+    
     def format_data(self):
         # Remove data from feb29 on leap years
         if (self.year % 4) == 0:

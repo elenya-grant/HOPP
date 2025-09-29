@@ -10,7 +10,7 @@ from hopp.utilities.keys import get_developer_nrel_gov_key, get_developer_nrel_g
 from hopp.utilities.validators import range_val
 from hopp.simulation.technologies.resource.resource import Resource
 from hopp import ROOT_DIR
-from hopp.tools.resource.pysam_wind_tools import combine_wind_files
+from hopp.tools.resource.pysam_wind_tools import combine_wind_files, CSV_to_wind_data
 
 AK_BASE_URL = "https://developer.nrel.gov/api/wind-toolkit/v2/wind/wtk-alaska-v1-0-0-download.csv?"
 
@@ -29,7 +29,7 @@ class AlaskaWindData(Resource):
     #: filepath to resource_files directory. Defaults to ROOT_DIR/"simulation"/"resource_files".
     path_resource: Optional[Union[str, Path]] = field(default = ROOT_DIR / "simulation" / "resource_files")
     #: file path of resource file to load or download
-    filename: Optional[Union[str, Path]] = field(default = None)
+    filepath: Optional[Union[str, Path]] = field(default = None)
     #: Make an API call even if there's an existing file. Defaults to False.
     use_api: Optional[bool] = field(default = False)
     #: dictionary of preloaded and formatted wind resource data. Defaults to None.
@@ -40,7 +40,7 @@ class AlaskaWindData(Resource):
 
     #: list of heights that wind resource data is available for downloading (meters)
     allowed_hub_height_meters: list[int] = [10, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 250, 300, 500, 1000]
-    
+    filename: Union[str, Path] = field(init=False)
 
     def __attrs_post_init__(self):
         super().__init__(self.lat, self.lon, self.year)   
@@ -56,12 +56,15 @@ class AlaskaWindData(Resource):
         if self.path_resource.parts[-1]!="wind":
             self.path_resource = self.path_resource / 'wind'
 
-        if self.filename is None:
+        if self.filepath is None:
             self.calculate_heights_to_download()
+        else:
+            self.filename = str(self.filepath)
 
         self.check_download_dir()
 
         if not os.path.isfile(self.filename) or self.use_api:
+            self.calculate_heights_to_download()
             self.download_resource()
         
         self.format_data()
@@ -86,6 +89,9 @@ class AlaskaWindData(Resource):
                     break
             heights[0] = height_low
             heights.append(height_high)
+        # height_equal = [ii for ii,hh in enumerate(self.allowed_hub_height_meters) if hh/self.hub_height_meters==1][0]
+        # height_low = [ii for ii,hh in enumerate(self.allowed_hub_height_meters) if hh/self.hub_height_meters<1][-1]
+        # height_high = [ii for ii,hh in enumerate(self.allowed_hub_height_meters) if hh/self.hub_height_meters>1][0]
 
         filename_base = f"{self.latitude}_{self.longitude}_WTK_Alaksa_{self.year}_{self.interval}min"
         file_resource_full = filename_base
@@ -98,7 +104,8 @@ class AlaskaWindData(Resource):
         file_resource_full += ".csv"
 
         self.file_resource_heights = file_resource_heights
-        self.filename = self.path_resource / file_resource_full
+        if self.filename is None:
+            self.filename = self.path_resource / file_resource_full
 
     def update_height(self, hub_height_meters):
         """Update hub-height and corresponding attributes. 
@@ -152,5 +159,8 @@ class AlaskaWindData(Resource):
         if isinstance(data_info,dict):
             self._data = data_info
         if isinstance(data_info,(str, Path)):
-            resource_heights = [k for k in self.file_resource_heights.keys()]
-            self._data = combine_wind_files(str(data_info),resource_heights)
+            if self.file_resource_heights is None:
+                CSV_to_wind_data
+            else:
+                resource_heights = [k for k in self.file_resource_heights.keys()]
+                self._data = combine_wind_files(str(data_info),resource_heights)

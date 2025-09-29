@@ -12,8 +12,8 @@ from hopp.simulation.technologies.resource.resource import Resource
 from hopp import ROOT_DIR
 
 
-BASE_URL = "https://developer.nrel.gov/api/nsrdb/v2/solar/psm3-2-2-download.csv"
-
+# BASE_URL = "https://developer.nrel.gov/api/nsrdb/v2/solar/psm3-2-2-download.csv"
+BASE_URL = "https://developer.nrel.gov/api/nsrdb/v2/solar/nsrdb-GOES-aggregated-v4-0-0-download.csv"
 
 class SolarResource(Resource):
     """
@@ -21,7 +21,7 @@ class SolarResource(Resource):
     """
     
     #: attributes of solar resource data to download from API call
-    solar_attributes: str =  'ghi,dhi,dni,wind_speed,air_temperature,solar_zenith_angle,surface_pressure,dew_point'
+    solar_attributes: str =  'ghi,dhi,dni,wind_speed,air_temperature,solar_zenith_angle,surface_pressure,dew_point,surface_albedo'
 
     def __init__(
         self, 
@@ -83,11 +83,15 @@ class SolarResource(Resource):
         Returns:
             success (bool): whether API download was successful or not
         """
-        url = '{base}?wkt=POINT({lon}+{lat})&names={year}&leap_day={leap}&interval={interval}&utc={utc}&full_name={name}&email={email}&affiliation={affiliation}&mailing_list={mailing_list}&reason={reason}&api_key={api}&attributes={attr}'.format(
+        # url = '{base}?wkt=POINT({lon}+{lat})&names={year}&leap_day={leap}&interval={interval}&utc={utc}&full_name={name}&email={email}&affiliation={affiliation}&mailing_list={mailing_list}&reason={reason}&api_key={api}&attributes={attr}'.format(
+        #     base=BASE_URL, year=self.year, lat=self.latitude, lon=self.longitude, leap=self.leap_year, interval=self.interval,
+        #     utc=self.utc, name=self.name, email=get_developer_nrel_gov_email(),
+        #     mailing_list=self.mailing_list, affiliation=self.affiliation, reason=self.reason, api=get_developer_nrel_gov_key(),
+        #     attr=self.solar_attributes)
+        url = '{base}?wkt=POINT({lon}+{lat})&names={year}&leap_day={leap}&interval={interval}&utc={utc}&full_name={name}&email={email}&affiliation={affiliation}&mailing_list={mailing_list}&reason={reason}&api_key={api}'.format(
             base=BASE_URL, year=self.year, lat=self.latitude, lon=self.longitude, leap=self.leap_year, interval=self.interval,
             utc=self.utc, name=self.name, email=get_developer_nrel_gov_email(),
-            mailing_list=self.mailing_list, affiliation=self.affiliation, reason=self.reason, api=get_developer_nrel_gov_key(),
-            attr=self.solar_attributes)
+            mailing_list=self.mailing_list, affiliation=self.affiliation, reason=self.reason, api=get_developer_nrel_gov_key())
 
         success = self.call_api(url, filename=self.filename)
 
@@ -168,3 +172,26 @@ class SolarResource(Resource):
 
         self._data['tz'] = timezone
         logger.info('Rolled solar data by {} hours for timezone {}'.format(roll_hours, timezone))
+
+if __name__ == "__main__":
+    from hopp.utilities.keys import set_nrel_key_dot_env
+    set_nrel_key_dot_env()
+    lat = 38.087
+    lon = -106.1423
+    year = 2016 #2024
+    path_resource = ROOT_DIR/"simulation"/"resource_files"/"solar"
+    utc_filepath = str(path_resource/f"{lat}_{lon}_goes_psmv4_{year}_utc.csv")
+    local_filepath = str(path_resource/f"{lat}_{lon}_goes_psmv4_{year}_local_tz.csv")
+    # filepath = str(path_resource/f"{lat}_{lon}_goes_psmv4_{year}_utc.csv")
+    solar = SolarResource(
+        lat,
+        lon,
+        year,
+        use_api=True,
+        filepath = local_filepath
+    )
+
+    # utc_data = SAM_CSV_to_solar_data(utc_filepath)
+    local_data = SAM_CSV_to_solar_data(local_filepath)
+
+    []
